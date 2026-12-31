@@ -39,11 +39,11 @@ it to events you have never touched would make `--hosting` and `--past` contradi
 would need a second row shape under one command.
 
 ```
-window: Sat Oct 10 2026 12:00 AM EDT → open-ended
+window: "Sat, Oct 10 2026 12:00 PM EDT → open-ended"
 count: 2 of 2
 events[2]{id,title,when,ends,place,topic,subscribed,host,visibility,going,maybe,you}:
-  b7e1a217-…,Lantern paddle,Sat Oct 10 6:00-6:45 PM EDT,9:00 PM EDT,Example Pier,boat.kayak,no,Ada,public,7,3,none
-  3f9c0e51-…,Porch concert,Sun Oct 11 2:00 PM EDT,5:00 PM EDT,12 Example St,music.concert,yes,Grace Hopper,friends,4,0,invited
+  b7e1a217-…,Lantern paddle,"Sat, Oct 10 6:00 PM-6:45 PM EDT","9:00 PM EDT",Example Pier,boat.kayak,no,Ada,public,7,3,none
+  3f9c0e51-…,Porch concert,"Sun, Oct 11 2:00 PM EDT","5:00 PM EDT",12 Example St,music.concert,yes,Grace Hopper,friends,4,0,invited
 ```
 
 | Column | Meaning |

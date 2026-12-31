@@ -1,5 +1,5 @@
 import { AxiError } from "axi-sdk-js";
-import { EVENTS_FLAGS, bool, parseSubcommand, str } from "../flags.js";
+import { EVENTS_FLAGS, bool, limitOf, parseSubcommand, str } from "../flags.js";
 import {
   getEvent,
   getTrail,
@@ -24,6 +24,7 @@ import {
   renderObject,
 } from "../output/index.js";
 import { cancelCommand, createCommand, editCommand, uncancelCommand } from "./events-write.js";
+import { discoverCommand } from "./events-discover.js";
 import { draftCommand } from "./events-draft.js";
 
 const NOTES_LIMIT = 500;
@@ -33,6 +34,8 @@ export async function eventsCommand(args: string[]): Promise<string> {
   const zone = resolveTimezone(str(parsed, "--timezone"));
 
   switch (sub) {
+    case "discover":
+      return discoverCommand(parsed, zone);
     case "view":
       return view(parsed.positional[0], bool(parsed, "--full"), zone, parsed.flags["--gpx-out"]);
     case "create":
@@ -51,7 +54,7 @@ export async function eventsCommand(args: string[]): Promise<string> {
           past: bool(parsed, "--past"),
           hostingOnly: bool(parsed, "--hosting"),
           topic: str(parsed, "--topic"),
-          limit: Number(str(parsed, "--limit", "20")),
+          limit: limitOf(parsed, 20),
         },
         zone,
       );
@@ -93,6 +96,7 @@ async function list(
   }
   if (!options.past) {
     suggestions.push("Run `squadquest-axi events list --past` for events that already happened");
+    suggestions.push("Run `squadquest-axi events discover` for public and friends' events you may not know about");
   }
   if (more) {
     suggestions.push(

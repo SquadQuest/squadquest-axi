@@ -33,7 +33,12 @@ let seq = 0;
 const scratch: string[] = [];
 
 function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...range(body) } });
+}
+
+/** PostgREST reports the total alongside the rows when asked to count. */
+function range(body: unknown): Record<string, string> {
+  return Array.isArray(body) ? { "Content-Range": `*/${body.length}` } : {};
 }
 
 function event(id: string, title: string, created_by: string, visibility = "private"): Row {
@@ -68,7 +73,7 @@ function uuid(): string {
 /** A tiny PostgREST: eq / in / is.null filters, select projection, RLS by host. */
 function matches(row: Row, params: URLSearchParams): boolean {
   for (const [key, raw] of params) {
-    if (key === "select" || key === "order") continue;
+    if (["select", "order", "limit", "offset"].includes(key)) continue;
     const value = row[key];
     if (raw.startsWith("eq.")) {
       if (String(value) !== raw.slice(3)) return false;

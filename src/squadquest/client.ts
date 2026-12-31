@@ -126,13 +126,13 @@ async function parseBody(response: Response): Promise<unknown> {
  * (specs/behaviors/identity-and-session.md). `retrying` guards against
  * recursion: a 401 from the refresh path itself must not re-enter.
  */
-async function request(
+async function send(
   path: string,
   init: RequestInit,
   what: string,
   options: RequestOptions,
   retrying = false,
-): Promise<unknown> {
+): Promise<Response> {
   const key = await anonKey();
   const headers: Record<string, string> = {
     apikey: key,
@@ -163,20 +163,95 @@ async function request(
 
   if (response.status === 401 && !options.anonymous && !retrying) {
     const refreshed = await refreshSession(key);
-    if (refreshed) return request(path, init, what, options, true);
+    if (refreshed) return send(path, init, what, options, true);
   }
 
   if (!response.ok) {
     throw translate(response.status, (await parseBody(response)) as RawError, what);
   }
 
-  return parseBody(response);
+  return response;
+}
+
+async function request(
+  path: string,
+  init: RequestInit,
+  what: string,
+  options: RequestOptions,
+): Promise<unknown> {
+  return parseBody(await send(path, init, what, options));
 }
 
 // PostgREST ─────────────────────────────────────────────────────────
 
 export async function select<T>(query: string, what: string): Promise<T[]> {
   return ((await request(`/rest/v1/${query}`, { method: "GET" }, what, {})) ?? []) as T[];
+}
+
+/** Rows per request, and ids per `in.(...)` list (specs/api/conventions.md). */
+const PAGE_ROWS = 1000;
+const IDS_PER_REQUEST = 100;
+
+/** One page plus the total number of matching rows, or an error without one. */
+async function selectPage<T>(query: string, what: string): Promise<{ rows: T[]; total: number }> {
+  const response = await send(
+    `/rest/v1/${query}`,
+    { method: "GET", headers: { Prefer: "count=exact" } },
+    what,
+    {},
+  );
+  const total = /\/(\d+)$/.exec(response.headers.get("content-range") ?? "")?.[1];
+  const rows = await parseBody(response);
+  if (total === undefined || !Array.isArray(rows)) {
+    throw new AxiError(`${what}: the server did not say how many rows there are`, "UNEXPECTED_RESPONSE", [
+      "Run `squadquest-axi doctor` to check credentials and connectivity",
+    ]);
+  }
+  return { rows: rows as T[], total: Number(total) };
+}
+
+/**
+ * Every matching row, or the first `max`. A server may cap a response below
+ * what was asked for, and a capped page looks complete, so this keeps going
+ * until it holds the total the server reports.
+ *
+ * `query` must have a filter or select, and an `order` ending in a unique key
+ * whenever the result could span pages.
+ */
+export async function selectAll<T>(query: string, what: string, max = Infinity): Promise<T[]> {
+  const all: T[] = [];
+  while (all.length < max) {
+    const size = Math.min(PAGE_ROWS, max - all.length);
+    const { rows, total } = await selectPage<T>(`${query}&limit=${size}&offset=${all.length}`, what);
+    all.push(...rows);
+    if (rows.length === 0 || all.length >= total) break;
+  }
+  return all;
+}
+
+/**
+ * Rows whose `column` is one of `ids`, in batches: ids travel in the query
+ * string and the gateway refuses it past roughly 215 of them.
+ */
+export async function selectIn<T>(
+  query: string,
+  column: string,
+  ids: string[],
+  what: string,
+): Promise<T[]> {
+  const batches: string[][] = [];
+  for (let i = 0; i < ids.length; i += IDS_PER_REQUEST) batches.push(ids.slice(i, i + IDS_PER_REQUEST));
+  const results = await Promise.all(
+    batches.map((batch) =>
+      selectAll<T>(`${query}&${column}=in.(${batch.join(",")})&order=id.asc`, what),
+    ),
+  );
+  return results.flat();
+}
+
+/** How many rows match, without fetching them. */
+export async function countRows(query: string, what: string): Promise<number> {
+  return (await selectPage(`${query}&limit=1`, what)).total;
 }
 
 export async function insert<T>(

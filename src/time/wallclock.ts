@@ -92,6 +92,14 @@ function badTime(input: string, label: string): AxiError {
   ]);
 }
 
+/** The day after a bare `YYYY-MM-DD`, or undefined when it isn't a bare date. */
+export function nextDay(input: string): string | undefined {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.trim());
+  if (!match) return undefined;
+  const next = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + 1);
+  return new Date(next).toISOString().slice(0, 10);
+}
+
 export function toWireTime(epochMillis: number): string {
   return new Date(epochMillis).toISOString();
 }
@@ -150,4 +158,10 @@ export function formatFull(minMillis: number, maxMillis: number, zone: string): 
 
 export function formatTime(epochMillis: number, zone: string): string {
   return `${clock(epochMillis, zone)} ${zoneAbbrev(epochMillis, zone)}`;
+}
+
+/** An end time, with its date only when that isn't the day the event starts. */
+export function formatEnd(startMillis: number, endMillis: number, zone: string): string {
+  const sameDay = parts(startMillis, zone, DATE_FMT) === parts(endMillis, zone, DATE_FMT);
+  return sameDay ? formatTime(endMillis, zone) : formatWindow(endMillis, endMillis, zone);
 }
