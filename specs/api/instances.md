@@ -57,6 +57,44 @@ should be a deliberate choice they can see in the confirmation, not a silent def
 
 `private` is the value for "invite-only". There is no separate flag.
 
+### What an account can read
+
+Row-level security decides, so a client can ask for everything and receive only what the
+person may see. The read policies on `instances`:
+
+| Policy | Rows |
+| --- | --- |
+| Creators can always read their own events | your own, drafts included |
+| Everyone can read public instances | `public`, `live` or `canceled` |
+| Creator & friends & members can read friends instances | `friends`, when the host is your accepted friend, you have a member row, or the event has `friends_of_friends` set and the host is a friend of a friend |
+| Creator & members can read private instances | `private`, when you host it or have a member row |
+
+So **friends events you were never invited to are readable**, and private ones are not:
+nothing tells you a private event exists until you are invited.
+
+### How the app builds its tabs
+
+There is no endpoint per tab. The v1 app reads every visible row of `instances`, your rows
+of `instance_members` and your `topic_members`, and filters on the device
+(`lib/ui/home/home_screen.dart`):
+
+| Tab | Shows |
+| --- | --- |
+| Feed | events you host or have a row on, all visible non-public events, and public events on topics you follow |
+| Invited | your status is `invited` and the event is not past |
+| Public | every public event |
+
+There is no separate friends tab; those events appear in Feed. An event you are not
+involved in is shown only while `live`.
+
+### The host's name
+
+`profiles` is not the source. The app takes names from `friends_network` (your friends
+with first and last names, friends of friends with the first name only) and falls back to
+`profiles_anonymous` (first name only, for anyone). It then shows the full name when it has
+a last name and the first name otherwise. A client showing a host does the same, so it
+never shows more about a stranger than the app would.
+
 ## Creating an event
 
 `POST /rest/v1/instances` with `Prefer: return=representation`. The v1 client `upsert`s

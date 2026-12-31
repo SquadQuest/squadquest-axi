@@ -25,7 +25,7 @@ specs/
     ├── home.md             # no-args ambient view
     ├── auth.md             # login / status / logout + doctor
     ├── setup.md            # session-hook lifecycle
-    ├── events.md           # list / view / create / cancel
+    ├── events.md           # list / discover / view / create / cancel
     ├── invite.md           # invite friends to an event
     ├── rsvp.md             # set your own status on an event
     ├── chat.md             # event chat: read the thread, post, pin

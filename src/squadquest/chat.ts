@@ -1,4 +1,4 @@
-import { insert, select } from "./client.js";
+import { insert, select, selectIn } from "./client.js";
 import type { Person } from "./friends.js";
 
 /**
@@ -40,8 +40,10 @@ export async function listMessages(
   if (page.length === 0) return { messages: [], total: 0 };
 
   const ids = [...new Set(page.map((m) => m.created_by))];
-  const people = await select<Person>(
-    `profiles?select=id,first_name,last_name&id=in.(${ids.join(",")})`,
+  const people = await selectIn<Person>(
+    "profiles?select=id,first_name,last_name",
+    "id",
+    ids,
     "loading message authors",
   );
   const byId = new Map(people.map((p) => [p.id, p]));

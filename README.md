@@ -31,12 +31,13 @@ squadquest-axi auth verify <code>   # arrives by SMS
 | | |
 | --- | --- |
 | `squadquest-axi` | what's coming up, your RSVP, how many are going |
+| `events discover` | every public event, and friends' events, whether or not you were invited; `--unsubscribed-topics` finds the ones you never get notified about |
 | `events list / view / create / draft / cancel` | including drafting an event from a URL or a **photo of a flyer** |
 | `invite "<name>" --event <id>` | resolves names against your friends and invites everyone in one batch |
 | `rsvp yes\|maybe\|no\|omw\|none --event <id>` | `omw` puts you on the event's live map |
 | `friends list / request / accept / decline` | your friend graph |
 | `guests list / add / links / remove / open-link` | **pilot**: guests who haven't registered, each with a private RSVP link; an open link per event for a flyer |
-| `topics list / create` | the shared tag vocabulary |
+| `topics list / create` | the shared tag vocabulary; `--mine` for the ones you follow |
 | `doctor` | credentials, permissions, connectivity, and which API key works |
 
 Run any command with `--help` for its flags. `--timezone <iana>` works everywhere.

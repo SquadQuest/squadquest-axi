@@ -47,6 +47,11 @@ export function renderHelp(suggestions: string[]): string {
   return `help[${suggestions.length}]:\n${suggestions.map((s) => `  ${s}`).join("\n")}`;
 }
 
+/** Quote a value for a command a caller will paste, only when it needs it. */
+export function shellQuote(value: string): string {
+  return /^[A-Za-z0-9_@%+=:,./-]+$/.test(value) ? value : `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
 /** Join rendered blocks with newlines, dropping empty ones. */
 export function joinBlocks(...blocks: string[]): string {
   return blocks.filter((b) => b.length > 0).join("\n");

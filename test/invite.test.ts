@@ -22,7 +22,10 @@ let members: Array<{ id: string; instance: string; member: string; status: strin
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(Array.isArray(body) ? { "Content-Range": `*/${body.length}` } : {}),
+    },
   });
 }
 

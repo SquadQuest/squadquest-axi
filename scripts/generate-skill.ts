@@ -23,7 +23,7 @@ function build(): string {
     "name: squadquest-axi",
     // Trigger-shaped: terse and outcome-focused, so an agent loads it on the
     // right intent rather than on the tool's name.
-    `description: ${DESCRIPTION}. Use when asked what's coming up socially, to post or cancel an event, invite friends, RSVP, or check who's going. Triggers: "what am I doing this weekend", "invite <name>", "post an event", "am I going to", "who's coming", "SquadQuest".`,
+    `description: ${DESCRIPTION}. Use when asked what's coming up socially, what public events are on, to post or cancel an event, invite friends, RSVP, or check who's going. Triggers: "what am I doing this weekend", "invite <name>", "post an event", "am I going to", "who's coming", "SquadQuest".`,
     "---",
     "",
     "# squadquest-axi",
