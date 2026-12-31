@@ -4,7 +4,7 @@ The tag vocabulary that drives notification matching for `friends` and `public` 
 
 ## topics list
 
-`squadquest-axi topics [list] [--search <text>] [--limit N]`
+`squadquest-axi topics [list] [--mine] [--search <text>] [--limit N]`
 
 Default: all topics, alphabetical. The vocabulary is ~100 names and entirely flat, so the
 whole thing in one call is cheaper than making an agent paginate to find out whether
@@ -24,6 +24,13 @@ help[2]:
 
 One column. Ids exist but nobody types them — commands take topic **names** and resolve
 internally.
+
+`--mine` lists only the topics you are subscribed to, the ones whose new events you get
+told about. `count` is then `N of M` against the whole vocabulary. It combines with
+`--search`.
+
+When `--limit` cuts the list, `count` says how many are shown and a hint gives the command
+for the rest. `--limit 0` means no cap.
 
 ## topics create
 
@@ -71,7 +78,5 @@ affordance and so does not inherit that behaviour
 
 ## Subscriptions
 
-Deliberately **not** in v1 of this tool. `topic_subscriptions` and `topic_memberships`
-both exist and their semantics are unconfirmed ([api/topics](../api/topics.md)); shipping
-a subscribe verb against a guess would change what notifications a person receives. Spec
-them first.
+Readable with `--mine`. **Subscribing and unsubscribing are not offered**: they change what
+notifications a person receives, and that stays in the app until it is specified here.

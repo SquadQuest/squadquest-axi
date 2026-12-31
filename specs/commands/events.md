@@ -20,7 +20,71 @@ help[2]:
 ```
 
 `--past` reverses the sort (most recent first). Totals are always the real total, not the
-page size (AXI §4).
+page size (AXI §4). `--limit 0` means no cap. A long list is read in batches, so its length
+is never an error ([api/conventions](../api/conventions.md#long-id-lists-and-complete-reads)).
+
+## events discover
+
+```
+squadquest-axi events discover [--visibility public|friends] [--from <when>] [--to <when>]
+  [--topic <name>] [--not-responded] [--uninvited] [--unsubscribed-topics] [--limit N]
+```
+
+Every live event **open to you**, whether or not you have anything to do with it: all public
+events, plus friends events you can see. Soonest first, limit 50. Strictly read-only.
+
+It is its own verb, not `events list --public`, because it answers a different question.
+`list` is "what am I part of", and each of its flags narrows that set. A flag that widened
+it to events you have never touched would make `--hosting` and `--past` contradict it, and
+would need a second row shape under one command.
+
+```
+window: Sat Oct 10 2026 12:00 AM EDT → open-ended
+count: 2 of 2
+events[2]{id,title,when,ends,place,topic,subscribed,host,visibility,going,maybe,you}:
+  b7e1a217-…,Lantern paddle,Sat Oct 10 6:00-6:45 PM EDT,9:00 PM EDT,Example Pier,boat.kayak,no,Ada,public,7,3,none
+  3f9c0e51-…,Porch concert,Sun Oct 11 2:00 PM EDT,5:00 PM EDT,12 Example St,music.concert,yes,Grace Hopper,friends,4,0,invited
+```
+
+| Column | Meaning |
+| --- | --- |
+| `when` | the arrival window: start, and latest arrival when it differs |
+| `ends` | when it wraps, with the date when that is another day; empty when not set |
+| `place` | the location description, one line, cut at 60 characters |
+| `subscribed` | whether you follow the topic. `no` means you were not notified |
+| `host` | the name the app shows ([api/instances](../api/instances.md#the-hosts-name)) |
+| `visibility` | `public`, or `friends` for events open to the host's friends |
+| `going`, `maybe` | counts; `going` is `yes` + `omw`, as in `list` |
+| `you` | your status: `none`, `invited`, `yes`, `maybe`, `no`, `omw`, or `hosting` |
+
+> Why twelve columns when four is the house cap: the reader is choosing among events they
+> know nothing about. Without place, topic, host and turnout, every row costs an
+> `events view`, and `view` does not name the host. One wide list replaces one call per
+> event.
+
+- **`--from` / `--to`** take a date or a time
+  ([time-and-place](../behaviors/time-and-place.md)). The default is from now, open-ended.
+  An event is in the window when it is not over by `--from` and starts before `--to`, so
+  something already under way is still listed. It is over at its end time, or at its latest
+  arrival when it has none. A date-only `--to` covers that whole day. `--to` at or before
+  `--from` is an error. The resolved window is always printed.
+- **`--topic`** takes one exact name. An unknown name fails with the near-matches, never an
+  empty list.
+- **`--not-responded`** keeps events where `you` is `none` or `invited`.
+- **`--uninvited`** keeps events where `you` is `none`. With `--visibility friends` that is
+  "friends' events nobody told me about".
+- **`--unsubscribed-topics`** keeps events whose topic you don't follow: the ones you never
+  get notified about.
+- **Nothing is cut silently.** The whole window is read before filtering, so
+  `count: N of M` has the real M. When N is less than M, a hint gives the same command with
+  `--limit 0`, filters included.
+- Canceled events and drafts are left out. A canceled event you had joined still shows in
+  `list`.
+- Private events cannot appear: you can read one only when you host it or are on its list,
+  and then `list` has it.
+- A failed read is an error. Missing subscriptions or statuses are never shown as `no` or
+  `none`. Without a stored identity (an environment token) it fails with `NO_SELF`, because
+  it could not tell your answers from anyone else's.
 
 ## events view
 

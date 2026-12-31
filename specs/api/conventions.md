@@ -96,6 +96,20 @@ call, not that the operation needs retrying against a different surface.
 | Geometry reads | `rally_point_text` / `trail_text` | the `rally_point` column itself reads back as binary |
 | Enums | lowercase strings | `private`/`friends`/`public`, `live`/`draft`/`canceled` |
 
+## Long id lists and complete reads
+
+**A request line has a size limit.** Filters travel in the query string, and the gateway
+answers `414 URI too long` somewhere between 215 and 250 uuids in one `in.(...)`
+(measured 2026-12-31). Any `in.(...)` list whose length depends on the account's data must
+be split into batches (100 ids each) and the results joined.
+
+**A page is not the whole.** A server may cap the rows it returns (`db-max-rows`), and a
+capped answer looks exactly like a complete one. Production has no cap today; self-hosted
+instances may. A read that must be complete asks for `Prefer: count=exact`, compares the
+rows it holds with the total in `Content-Range`, and keeps requesting with `offset` until
+they match. It orders by a unique key so pages don't overlap. An answer without a total is
+an error (`UNEXPECTED_RESPONSE`), never "that was all".
+
 ## Errors
 
 PostgREST returns `{message, code, details, hint}`. Edge functions return
