@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 depends: [events-read]
 specs:
   - specs/api/conventions.md
@@ -9,6 +9,7 @@ specs:
   - specs/commands/events.md
   - specs/commands/home.md
   - specs/commands/topics.md
+pr: 12
 ---
 
 # Plan: discover public and friends events, read topic subscriptions
@@ -43,19 +44,35 @@ which still filters after the page is fetched (noted in `events-read`).
 
 ## Validation
 
-- [ ] Public events with no RSVP are listed, with every column in the spec
-- [ ] Friends events are listed and marked; `--uninvited` leaves out those with a row
-- [ ] Each filter and the date window work; a bad value fails before any request
-- [ ] A cut list says so, and its hint carries the filters
-- [ ] A server that caps rows still yields the complete list
-- [ ] `topics --mine` lists only followed topics
-- [ ] Listing more than 215 events sends no long request, and counts stay right
-- [ ] Home counts invitations beyond the five rows it shows
-- [ ] The new reads send only `GET`
-- [ ] Full test suite, `check`, `build` and `docs:check` pass
-- [ ] The read commands work against production
+- [x] Public events with no RSVP are listed, with every column in the spec
+- [x] Friends events are listed and marked; `--uninvited` leaves out those with a row
+- [x] Each filter and the date window work; a bad value fails before any request
+- [x] A cut list says so, and its hint carries the filters
+- [x] A server that caps rows still yields the complete list
+- [x] `topics --mine` lists only followed topics
+- [x] Listing more than 215 events sends no long request, and counts stay right
+- [x] Home counts invitations beyond the five rows it shows
+- [x] The new reads send only `GET`
+- [x] Full test suite, `check`, `build` and `docs:check` pass
+- [x] The read commands work against production
 
 ## Risks / unknowns
 
 - **Offset paging can miss a row** if an event disappears between two pages. One page holds
   1000 rows, so this needs a very long window as well.
+
+## Notes
+
+- **The app has no friends tab.** Its Feed mixes friends events with the rest, so
+  `discover` lists both kinds and marks them in `visibility`.
+- **Reads that may be long now fail closed.** `selectAll()` refuses an answer without a
+  total, so a test server must send `Content-Range` with its lists.
+- **The two fixes were checked against the old code**: their tests fail there with the
+  reported symptoms.
+- **`profiles` can show more names than the app does**, so host names come from
+  `friends_network` and `profiles_anonymous`, as the app's do.
+
+## Follow-ups
+
+- Tracked as: `events list --topic` filtering after the page is fetched is still open from
+  [`events-read`](events-read.md); `discover --topic` filters on the server.
