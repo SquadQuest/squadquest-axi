@@ -31,7 +31,11 @@ help[3]:
 - `going` is the count of `yes` + `omw`. A pre-computed aggregate per AXI §4 — without
   it, deciding whether an event is worth opening costs a second call.
 - `invitations:` surfaces the count of `invited` rows awaiting a response, because that
-  is the one thing in this view with a deadline attached to someone else's planning.
+  is the one thing in this view with a deadline attached to someone else's planning. It
+  counts **every** upcoming live event you are invited to, by its own count query. It is
+  never derived from the rows shown: those stop at the limit, so an invitation further out
+  would go unreported. When there are more than the rows show, a hint names the command
+  that lists them all.
 - Timezone rendering per [behaviors/time-and-place](../behaviors/time-and-place.md).
 
 ## Token budget

@@ -1,7 +1,7 @@
-import { HOME_FLAGS, parseFlags, str } from "../flags.js";
+import { HOME_FLAGS, limitOf, parseFlags, str } from "../flags.js";
 import { resolveCredential } from "../config.js";
 import { displayPhone, shortName } from "../squadquest/auth.js";
-import { listEvents } from "../squadquest/events.js";
+import { countInvitations, listEvents } from "../squadquest/events.js";
 import { formatWindow, resolveTimezone } from "../time/wallclock.js";
 import {
   computed,
@@ -22,7 +22,7 @@ const DEFAULT_LIMIT = 5;
 export async function homeCommand(args: string[]): Promise<string> {
   const parsed = parseFlags("home", args, HOME_FLAGS);
   const zone = resolveTimezone(str(parsed, "--timezone"));
-  const limit = Number(str(parsed, "--limit", String(DEFAULT_LIMIT)));
+  const limit = limitOf(parsed, DEFAULT_LIMIT);
 
   // The SDK emits `bin:` and `description:` for the home view itself (AXI
   // §10) — adding them here would print the pair twice.
@@ -40,8 +40,7 @@ export async function homeCommand(args: string[]): Promise<string> {
   const self = credential.session?.self;
   const account = self ? `${shortName(self)} (${displayPhone(self.phone)})` : "signed in";
 
-  const { items } = await listEvents({ limit });
-  const invitations = items.filter((i) => i.rsvp === "invited").length;
+  const [{ items }, invitations] = await Promise.all([listEvents({ limit }), countInvitations()]);
 
   const suggestions: string[] = [];
   if (items.length > 0) {
@@ -49,6 +48,9 @@ export async function homeCommand(args: string[]): Promise<string> {
   }
   if (invitations > 0) {
     suggestions.push("Run `squadquest-axi rsvp yes --event <id>` to respond to an invitation");
+  }
+  if (invitations > items.filter((i) => i.rsvp === "invited").length) {
+    suggestions.push("Run `squadquest-axi events --limit 0` to see every event you're invited to");
   }
   suggestions.push(
     'Run `squadquest-axi events create --title "..." --start <when> --location "..."` to post one',

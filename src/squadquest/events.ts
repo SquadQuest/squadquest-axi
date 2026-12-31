@@ -1,4 +1,4 @@
-import { select } from "./client.js";
+import { countRows, select, selectAll, selectIn } from "./client.js";
 import { requireCredential } from "../config.js";
 import type { Person } from "./friends.js";
 
@@ -102,8 +102,8 @@ export async function listEvents(options: {
     ? `start_time_max=lt.${nowIso}`
     : `start_time_max=gte.${nowIso}`;
   const order = options.past
-    ? "order=start_time_min.desc"
-    : "order=start_time_min.asc";
+    ? "order=start_time_min.desc,id.asc"
+    : "order=start_time_min.asc,id.asc";
 
   // "Involved in" means hosting it or having a member row — a public event you
   // have never touched is not your business here.
@@ -116,22 +116,24 @@ export async function listEvents(options: {
   // them" from "there are more" without a second count query — and report the
   // difference honestly rather than passing a capped page off as a total.
   const fetchLimit = options.limit + 1;
-  const common = [timeFilter, order, `limit=${fetchLimit}`];
+  const common = [timeFilter, order];
 
   const hosted = me
-    ? select<EventListRow>(
+    ? selectAll<EventListRow>(
         `instances?select=${LIST_COLUMNS}&created_by=eq.${me}&${common.join("&")}`,
         "loading your events",
+        fetchLimit,
       )
     : Promise.resolve<EventListRow[]>([]);
 
   // `!inner` makes the membership a join condition rather than an embed, so
   // the filtering happens in the database.
   const attending = me
-    ? select<EventListRow & { instance_members?: unknown }>(
+    ? selectAll<EventListRow & { instance_members?: unknown }>(
         `instances?select=${LIST_COLUMNS},instance_members!inner(member)` +
           `&instance_members.member=eq.${me}&${common.join("&")}`,
         "loading your events",
+        fetchLimit,
       )
     : Promise.resolve<EventListRow[]>([]);
 
@@ -152,7 +154,8 @@ export async function listEvents(options: {
   );
   const page = ordered.slice(0, options.limit);
 
-  // Only the page's ids, so this stays a short URI whatever the history size.
+  // Only the page's ids, and `membersFor` batches those: a long page would
+  // otherwise overflow the request line.
   const members = await membersFor(page.map((e) => e.id));
 
   const items: EventWithContext[] = page.map((event) => {
@@ -169,10 +172,27 @@ export async function listEvents(options: {
 }
 
 export async function membersFor(eventIds: string[]): Promise<MemberRow[]> {
-  if (eventIds.length === 0) return [];
-  return select<MemberRow>(
-    `instance_members?select=id,instance,member,status&instance=in.(${eventIds.join(",")})`,
+  return selectIn<MemberRow>(
+    "instance_members?select=id,instance,member,status",
+    "instance",
+    eventIds,
     "loading RSVPs",
+  );
+}
+
+/**
+ * Upcoming live events you are invited to and have not answered. Counted on
+ * its own, never from a page of events: the home view shows five rows, and an
+ * invitation past them would go unreported (specs/commands/home.md).
+ */
+export async function countInvitations(): Promise<number> {
+  const me = selfId();
+  if (!me) return 0;
+  return countRows(
+    "instances?select=id,instance_members!inner(member)" +
+      `&instance_members.member=eq.${me}&instance_members.status=eq.invited` +
+      `&status=eq.live&start_time_max=gte.${new Date().toISOString()}`,
+    "counting your invitations",
   );
 }
 
@@ -196,8 +216,10 @@ export async function guestList(
   if (members.length === 0) return [];
 
   const ids = [...new Set(members.map((m) => m.member))];
-  const people = await select<Person>(
-    `profiles?select=id,first_name,last_name&id=in.(${ids.join(",")})`,
+  const people = await selectIn<Person>(
+    "profiles?select=id,first_name,last_name",
+    "id",
+    ids,
     "loading the guest list",
   );
 

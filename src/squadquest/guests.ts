@@ -1,5 +1,5 @@
 import { AxiError } from "axi-sdk-js";
-import { insert, patch, remove, select } from "./client.js";
+import { insert, patch, remove, select, selectIn } from "./client.js";
 import { getEvent, type EventRow } from "./events.js";
 import { requireCredential } from "../config.js";
 import { DetailedError } from "../errors.js";
@@ -133,9 +133,10 @@ export async function requireOwnEvents(ids: string[]): Promise<EventRow[]> {
 
 export async function eventTitles(ids: string[]): Promise<Map<string, { title: string; start: string }>> {
   const map = new Map<string, { title: string; start: string }>();
-  if (ids.length === 0) return map;
-  const rows = await select<{ id: string; title: string; start_time_min: string }>(
-    `instances?select=id,title,start_time_min&id=in.(${ids.join(",")})`,
+  const rows = await selectIn<{ id: string; title: string; start_time_min: string }>(
+    "instances?select=id,title,start_time_min",
+    "id",
+    ids,
     "loading events",
   );
   for (const row of rows) map.set(row.id, { title: row.title, start: row.start_time_min });

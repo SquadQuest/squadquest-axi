@@ -1,4 +1,5 @@
-import { insert, select } from "./client.js";
+import { requireSelf } from "../config.js";
+import { insert, select, selectAll } from "./client.js";
 
 /** Topics — specs/api/topics.md. */
 
@@ -10,6 +11,15 @@ export interface Topic {
 export async function listTopics(): Promise<Topic[]> {
   const rows = await select<Topic>("topics?select=id,name&order=name", "loading topics");
   return rows;
+}
+
+/** Ids of the topics you are subscribed to — a row is the subscription. */
+export async function subscribedTopicIds(): Promise<Set<string>> {
+  const rows = await selectAll<{ topic: string }>(
+    `topic_members?select=topic&member=eq.${requireSelf().id}&order=topic.asc`,
+    "loading your topic subscriptions",
+  );
+  return new Set(rows.map((r) => r.topic));
 }
 
 export async function createTopic(name: string): Promise<Topic> {

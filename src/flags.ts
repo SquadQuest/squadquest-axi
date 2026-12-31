@@ -198,6 +198,18 @@ export function str(parsed: Parsed, name: string, fallback?: string): string | u
   return typeof raw === "string" ? raw : fallback;
 }
 
+/** Read `--limit`: a whole number, where 0 means no cap. */
+export function limitOf(parsed: Parsed, fallback: number): number {
+  const raw = str(parsed, "--limit");
+  if (raw === undefined) return fallback;
+  if (!/^\d+$/.test(raw)) {
+    throw new AxiError(`--limit must be a whole number, not "${raw}"`, "VALIDATION_ERROR", [
+      "Pass --limit 50, or --limit 0 for no cap",
+    ]);
+  }
+  return Number(raw) === 0 ? Infinity : Number(raw);
+}
+
 /** True when a boolean (or value, if simply present) flag was supplied. */
 export function bool(parsed: Parsed, name: string): boolean {
   return parsed.flags[name] !== undefined;
@@ -274,6 +286,11 @@ export const SETUP_FLAGS: FlagSpec = {
 
 export const EVENTS_FLAGS: Record<string, FlagSpec> = {
   list: { value: ["--limit", "--topic"], boolean: ["--past", "--hosting"], positionals: 0 },
+  discover: {
+    value: ["--visibility", "--from", "--to", "--topic", "--limit"],
+    boolean: ["--not-responded", "--uninvited", "--unsubscribed-topics"],
+    positionals: 0,
+  },
   view: { boolean: ["--full"], optionalValue: ["--gpx-out"], positionals: 1 },
   edit: {
     value: [
@@ -333,7 +350,7 @@ export const CHAT_FLAGS: Record<string, FlagSpec> = {
 };
 
 export const TOPICS_FLAGS: Record<string, FlagSpec> = {
-  list: { value: ["--search", "--limit"], positionals: 0 },
+  list: { value: ["--search", "--limit"], boolean: ["--mine"], positionals: 0 },
   create: { boolean: ["--force"], positionals: 1 },
 };
 

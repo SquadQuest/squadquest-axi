@@ -162,6 +162,20 @@ export function requireCredential(): ActiveCredential {
   return credential;
 }
 
+/**
+ * Your own id, for commands whose answer depends on telling your rows from
+ * other people's. An env token carries no cached profile, so there it fails.
+ */
+export function requireSelf(): SelfCache {
+  const self = requireCredential().session?.self;
+  if (!self) {
+    throw new AxiError("cannot tell which account is yours", "NO_SELF", [
+      "Run `squadquest-axi auth login --phone <number>` to store a full session",
+    ]);
+  }
+  return self;
+}
+
 export function baseUrl(): string {
   return (
     process.env.SQUADQUEST_AXI_URL ?? readConfig().url ?? "https://supabase.squadquest.app"

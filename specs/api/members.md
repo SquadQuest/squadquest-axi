@@ -27,6 +27,10 @@ uuid. The embed `member:profiles(...)` **fails** — `instance_members` has two 
 explicitly, as with [friends](friends.md). Resolve profiles in a second call or name the
 constraint; don't emit the error.
 
+**Who can see which rows.** Your own, any you created, your friends', and anyone's whose
+status is not `invited`. So counts of `yes`, `maybe` and `omw` are complete for every event
+you can see, while a count of invitations on someone else's event is not: never show one.
+
 ## Writing: both paths are edge functions
 
 ### RSVP (yourself)

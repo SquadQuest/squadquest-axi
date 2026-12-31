@@ -1,14 +1,15 @@
 import { AxiError } from "axi-sdk-js";
-import { TOPICS_FLAGS, bool, parseSubcommand, str } from "../flags.js";
+import { TOPICS_FLAGS, bool, limitOf, parseSubcommand, str } from "../flags.js";
 import {
   NAME_SHAPE,
   conventionHint,
   createTopic,
   listTopics,
   nearMisses,
+  subscribedTopicIds,
 } from "../squadquest/topics.js";
 import { DetailedError } from "../errors.js";
-import { computed, joinBlocks, renderHelp, renderListResponse, renderObject } from "../output/index.js";
+import { computed, joinBlocks, renderHelp, renderListResponse, renderObject, shellQuote } from "../output/index.js";
 
 export async function topicsCommand(args: string[]): Promise<string> {
   const { sub, parsed } = parseSubcommand("topics", args, TOPICS_FLAGS, "list");
@@ -16,26 +17,57 @@ export async function topicsCommand(args: string[]): Promise<string> {
   if (sub === "create") {
     return create(parsed.positional[0], bool(parsed, "--force"));
   }
-  return list(str(parsed, "--search"), Number(str(parsed, "--limit", "200")));
+  return list(str(parsed, "--search"), limitOf(parsed, 200), bool(parsed, "--mine"));
 }
 
-async function list(search: string | undefined, limit: number): Promise<string> {
-  const all = await listTopics();
-  const matched = search
-    ? all.filter((t) => t.name.toLowerCase().includes(search.toLowerCase()))
-    : all;
+async function list(search: string | undefined, limit: number, mine: boolean): Promise<string> {
+  const [all, subscribed] = await Promise.all([
+    listTopics(),
+    mine ? subscribedTopicIds() : undefined,
+  ]);
+  const matched = all.filter(
+    (t) =>
+      (!search || t.name.toLowerCase().includes(search.toLowerCase())) &&
+      (!subscribed || subscribed.has(t.id)),
+  );
+  const shown = matched.slice(0, limit);
+  const cut = shown.length < matched.length;
+
+  const suggestions: string[] = [];
+  if (cut) {
+    const flags = `${mine ? " --mine" : ""}${search ? ` --search ${shellQuote(search)}` : ""}`;
+    suggestions.push(`Run \`squadquest-axi topics${flags} --limit 0\` to see all ${matched.length}`);
+  }
+  if (!search) suggestions.push("Run `squadquest-axi topics --search <text>` to narrow");
+  if (mine) {
+    suggestions.push(
+      "Run `squadquest-axi events discover --unsubscribed-topics` for events you are not notified about",
+    );
+  } else {
+    suggestions.push("Run `squadquest-axi topics --mine` for the ones you are subscribed to");
+    suggestions.push("Run `squadquest-axi topics create <name>` to add one");
+  }
 
   return renderListResponse({
-    summary: { count: search ? `${matched.length} of ${all.length}` : String(all.length) },
+    summary: {
+      count: cut
+        ? `${shown.length} of ${matched.length}`
+        : search || mine
+          ? `${matched.length} of ${all.length}`
+          : String(all.length),
+    },
     name: "topics",
     // One column: ids exist but nobody types them — commands take names.
-    items: matched.slice(0, limit).map((t) => ({ name: t.name })),
+    items: shown.map((t) => ({ name: t.name })),
     schema: [computed("name", (i) => i.name)],
-    emptyMessage: search ? `no topic matches "${search}"` : "no topics yet",
-    suggestions: [
-      ...(search ? [] : ["Run `squadquest-axi topics --search <text>` to narrow"]),
-      "Run `squadquest-axi topics create <name>` to add one",
-    ],
+    emptyMessage: mine
+      ? search
+        ? `you are not subscribed to a topic matching "${search}"`
+        : "you are not subscribed to any topics"
+      : search
+        ? `no topic matches "${search}"`
+        : "no topics yet",
+    suggestions,
   });
 }
 

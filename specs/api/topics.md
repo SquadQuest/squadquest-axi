@@ -69,7 +69,23 @@ inherit that behaviour.
 
 ## Subscriptions
 
-`topic_subscriptions` and `topic_memberships` exist and back the notification matching.
+A subscription is a row in `topic_members` (`topic`, `member`, `created_at`; primary key
+`topic, member`). The row existing is the subscription; there is no status column. The
+read policy returns only your own rows, so nobody can see what someone else follows.
 
-**Unverified:** their columns and semantics, and how the two differ. Confirm during
-implementation before exposing any subscribe/unsubscribe verb.
+```
+GET /rest/v1/topic_members?select=topic&member=eq.<me>
+```
+
+`my_topic_memberships` is a view over the same table that the app's topics screen reads:
+every topic with `subscribed` (boolean) and `events` (a count). This client reads the
+table, because it needs only the subscribed set.
+
+**What a subscription changes.** When a live event is posted, or its topic changes, the
+`set-event-topic` webhook pushes to the topic's subscribers: all of them for a `public`
+event, only the host's accepted friends for a `friends` event, nobody for a `private` one.
+So an event on a topic you don't follow never reaches you by itself, and the app's Feed
+tab leaves it out too when it is public. [`events discover`](../commands/events.md) exists
+to find those.
+
+Subscribing writes to `topic_members`. This client does not do that.
